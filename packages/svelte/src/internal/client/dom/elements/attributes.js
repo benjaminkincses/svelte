@@ -351,9 +351,12 @@ function set_attributes(
 	var is_select_element = node_name(element) === SELECT_TAG;
 
 	try {
+		var missing_option_value = false;
+
 		for (var key in prev) {
 			// don't null our internal $$onX listeners
 			if (!(key in next) && key[0] + key[1] !== '$$') {
+				if (is_option_element && key === 'value') missing_option_value = true;
 				next[key] = null;
 			}
 		}
@@ -399,16 +402,20 @@ function set_attributes(
 				// the value is set to the text content of the option element, and setting the value
 				// to null or undefined means the value is set to the string "null" or "undefined".
 				// To align with how we handle this case in non-spread-scenarios, this logic is needed.
-				// There's a super-edge-case bug here that is left in favor of smaller code size:
-				// Because of the "set missing props to null" logic above, we can't differentiate
-				// between a missing value and an explicitly set value of null or undefined. That means
-				// that once set, the value attribute of an <option> element can't be removed. This is
-				// a very rare edge case, and removing the attribute altogether isn't possible either
-				// for the <option value={undefined}> case, so we're not losing any functionality here.
-				// @ts-ignore
-				element.value = '';
-				// @ts-ignore
-				element.__value = value;
+				if (missing_option_value) {
+					// The value was removed from the spread rather than set to null or undefined,
+					// so clear it and let the option fall back to its text content. Storing the
+					// null sentinel inserted for removed keys would make a missing value look
+					// like an explicit `value={null}`.
+					// @ts-ignore
+					delete element.__value;
+					remove_attribute(element, 'value');
+				} else {
+					// @ts-ignore
+					element.value = '';
+					// @ts-ignore
+					element.__value = value;
+				}
 				current[key] = value;
 				continue;
 			}

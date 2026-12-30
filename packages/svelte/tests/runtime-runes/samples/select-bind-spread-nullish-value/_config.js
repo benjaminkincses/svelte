@@ -1,5 +1,5 @@
 import { flushSync } from 'svelte';
-import { test } from '../../test';
+import { ok, test } from '../../test';
 
 export default test({
 	mode: ['client'],
@@ -7,10 +7,12 @@ export default test({
 	async test({ assert, target }) {
 		const select = target.querySelector('select');
 		const p = target.querySelector('p');
+		ok(select);
+		ok(p);
 
+		/** @param {number} index */
 		const choose = (index) => {
 			flushSync(() => {
-				// @ts-expect-error jsdom typing
 				select.selectedIndex = index;
 				select.dispatchEvent(new InputEvent('change', { bubbles: true }));
 			});

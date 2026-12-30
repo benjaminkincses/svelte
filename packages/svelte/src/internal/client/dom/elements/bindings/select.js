@@ -95,6 +95,12 @@ function apply_default_select_value(select, preserve) {
  * @param {boolean} mounting
  */
 export function select_option(select, value, mounting = false) {
+	// An undefined value on mount defers to the selection already in the DOM, which
+	// comes from `defaultValue`, a `selected` option or the browser default. Matching
+	// an option whose value is undefined here would override that selection, and the
+	// `bind_select_value` reads the DOM selection afterwards instead.
+	if (mounting && value === undefined) return;
+
 	if (select.multiple) {
 		// If value is null or undefined, keep the selection as is
 		if (value == undefined) {
