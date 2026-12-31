@@ -1,5 +1,10 @@
 import { hydrating } from '../hydration.js';
-import { clear_text_content, get_first_child, add_event_listener } from '../operations.js';
+import {
+	clear_text_content,
+	get_first_child,
+	add_event_listener,
+	remove_attribute
+} from '../operations.js';
 import { queue_micro_task } from '../task.js';
 import { FORM_RESET_HANDLER } from '../../constants.js';
 
@@ -18,6 +23,9 @@ export function autofocus(dom, value) {
 				dom.focus();
 			}
 		});
+	} else {
+		dom.autofocus = false;
+		remove_attribute(dom, 'autofocus');
 	}
 }
 
