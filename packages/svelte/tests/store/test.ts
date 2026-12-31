@@ -35,6 +35,22 @@ describe('writable', () => {
 		assert.deepEqual(values, [0, 1, 2]);
 	});
 
+	it('does not break later notifications when a subscriber throws', () => {
+		const store = writable(0);
+		const values: number[] = [];
+
+		store.subscribe((value) => {
+			if (value === 1) throw new Error('boom');
+		});
+		store.subscribe((value) => values.push(value));
+
+		assert.throws(() => store.set(1), /boom/);
+
+		store.set(2);
+
+		assert.deepEqual(values, [0, 2]);
+	});
+
 	it('creates an undefined writable store', () => {
 		const store = writable();
 
