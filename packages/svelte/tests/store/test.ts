@@ -51,6 +51,26 @@ describe('writable', () => {
 		assert.deepEqual(values, [0, 2]);
 	});
 
+	it('does not break later notifications when an invalidate callback throws', () => {
+		const store = writable(0);
+		const other = writable(0);
+		const values: number[] = [];
+
+		other.subscribe((value) => values.push(value));
+		store.subscribe(
+			() => {},
+			() => {
+				throw new Error('invalidate boom');
+			}
+		);
+
+		assert.throws(() => store.set(1), /invalidate boom/);
+
+		other.set(10);
+
+		assert.deepEqual(values, [0, 10]);
+	});
+
 	it('creates an undefined writable store', () => {
 		const store = writable();
 
