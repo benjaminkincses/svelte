@@ -152,6 +152,7 @@ export function to_style(value, styles) {
 			var in_str = false;
 			var in_apo = 0;
 			var in_comment = false;
+			var escaped = false;
 
 			var reserved_names = [];
 
@@ -169,7 +170,19 @@ export function to_style(value, styles) {
 			for (var i = 0; i < len; i++) {
 				var c = value[i];
 
-				if (in_comment) {
+				var escaped_char = false;
+				if (!in_comment) {
+					if (escaped) {
+						escaped = false;
+						escaped_char = true;
+					} else if (c === '\\') {
+						escaped = true;
+					}
+				}
+
+				if (escaped_char) {
+					// escaped characters cannot end a string or comment or act as separators
+				} else if (in_comment) {
 					if (c === '/' && value[i - 1] === '*') {
 						in_comment = false;
 					}
@@ -188,14 +201,14 @@ export function to_style(value, styles) {
 				}
 
 				if (!in_comment && in_str === false && in_apo === 0) {
-					if (c === ':' && name_index === -1) {
+					if (c === ':' && !escaped_char && name_index === -1) {
 						name_index = i;
-					} else if (c === ';' || i === len - 1) {
+					} else if ((c === ';' && !escaped_char) || i === len - 1) {
 						if (name_index !== -1) {
 							var name = to_css_name(value.substring(start_index, name_index).trim());
 
 							if (!reserved_names.includes(name)) {
-								if (c !== ';') {
+								if (c !== ';' || escaped_char) {
 									i++;
 								}
 
