@@ -510,9 +510,30 @@ export function analyze_component(root, source, options) {
 
 	const component_name = get_component_name(options.filename);
 
+	// A file that only exports snippets (and may not otherwise use runes) is a runes-mode file,
+	// otherwise runes-only analysis such as `state_referenced_locally` would be skipped
+	const exported_names = new Set();
+	for (const node of module.ast.body) {
+		if (node.type === 'ExportNamedDeclaration' && node.source === null) {
+			for (const specifier of node.specifiers) {
+				if (specifier.local.type === 'Identifier') {
+					exported_names.add(specifier.local.name);
+				}
+			}
+		}
+	}
+	const has_exported_snippet =
+		exported_names.size !== 0 &&
+		root.fragment.nodes.some(
+			(node) => node.type === 'SnippetBlock' && exported_names.has(node.expression.name)
+		);
+
 	const runes =
 		runes_option ??
-		(has_await || instance.has_await || Array.from(module.scope.references.keys()).some(is_rune));
+		(has_await ||
+			instance.has_await ||
+			has_exported_snippet ||
+			Array.from(module.scope.references.keys()).some(is_rune));
 
 	if (!runes) {
 		for (let check of synthetic_stores_legacy_check) {
